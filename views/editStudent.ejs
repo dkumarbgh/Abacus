@@ -169,6 +169,11 @@
                             </select>
                             <small class="text-muted">Decides which of the Level's fees apply: fees marked "Annual only" or "Monthly only" on the Fee Structure page.</small>
                         </div>
+                        <div class="col-md-3 mb-3 annual-due-field" style="<%= (student.fee_option || "") === "Annual" ? "" : "display:none" %>">
+                            <label class="form-label">Annual fee due date</label>
+                            <input type="date" name="fee_due_date" class="form-control" value="<%= student.fee_due_date || "" %>">
+                            <small class="text-muted">Blank = due from the date of joining. Set or move it when the parent is given more time (e.g. balance due in August). Until this date the balance isn't shown in Fees Pending or reminders.</small>
+                        </div>
                         <div class="col-md-3 mb-3">
                             <label class="form-label">
                                 Branch / Centre
@@ -471,4 +476,14 @@
 })();
 </script>
 
+
+<script>
+// Show "Annual fee due date" only for Annual students.
+(function () {
+    var sel = document.querySelector('select[name="fee_option"]');
+    var box = document.querySelector('.annual-due-field');
+    if (!sel || !box) return;
+    sel.addEventListener('change', function () { box.style.display = sel.value === 'Annual' ? '' : 'none'; });
+})();
+</script>
 <%- include("partials/footer") %>

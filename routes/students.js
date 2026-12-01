@@ -632,6 +632,9 @@ router.get("/add", (req, res) => {
 router.post("/add", upload.single("photo"), (req, res) => {
 
     req.body.fee_option = normalizeFeeOption(req.body.fee_option) || "";
+    // "Annual fee due date" only means something for Annual students; a Monthly
+    // student's dates come from their monthly installments.
+    if (req.body.fee_option === "Monthly") req.body.fee_due_date = "";
     const { name, class_id, age } = req.body;
     const photo_path = req.file ? `/uploads/students/${req.file.filename}` : null;
     const schoolId = req.schoolId;
@@ -830,6 +833,9 @@ router.get("/edit/:id", (req, res) => {
 router.post("/edit/:id", upload.single("photo"), (req, res) => {
 
     req.body.fee_option = normalizeFeeOption(req.body.fee_option) || "";
+    // "Annual fee due date" only means something for Annual students; a Monthly
+    // student's dates come from their monthly installments.
+    if (req.body.fee_option === "Monthly") req.body.fee_due_date = "";
     const { name, class_id, age } = req.body;
     const schoolId = req.schoolId;
 
@@ -869,8 +875,13 @@ router.post("/edit/:id", upload.single("photo"), (req, res) => {
         }
 
         const computedAge = computeAgeFromDob(req.body.dob);
-        const setClauses = ["name=?", "age=?", "class_id=?", ...EXTENDED_FIELDS.map(f => `${f}=?`)];
-        const params = [name, computedAge != null ? computedAge : (age || null), class_id, ...EXTENDED_FIELDS.map(f => req.body[f] || null)];
+        // Only save the fields this form actually sent. A field that isn't on
+        // the page (hidden in Settings > Fields, or not on the form at all,
+        // like fee_plan_id) used to be saved as empty, silently wiping it -
+        // e.g. an annual student's fee due date was lost on every edit.
+        const sentFields = EXTENDED_FIELDS.filter(f => Object.prototype.hasOwnProperty.call(req.body, f));
+        const setClauses = ["name=?", "age=?", "class_id=?", ...sentFields.map(f => `${f}=?`)];
+        const params = [name, computedAge != null ? computedAge : (age || null), class_id, ...sentFields.map(f => req.body[f] || null)];
 
         if (req.file) {
             setClauses.push("photo_path=?");
