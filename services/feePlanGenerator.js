@@ -1,5 +1,6 @@
 const db = require("../config/database");
 const { feeAppliesToStudent } = require("./feeOption");
+const { syncOptionDiscountsForStudent } = require("./optionDiscounts");
 
 /**
  * Fee Plans generate a STUDENT'S OWN fee periods starting from their
@@ -304,15 +305,19 @@ async function assignActivePlansForStudent(studentId, schoolId) {
  * picked up automatically.
  */
 async function assignExplicitOrActivePlans(studentId, schoolId, explicitPlanId) {
+    let done = false;
     if (explicitPlanId) {
         const plan = await dbGet("SELECT * FROM fee_plans WHERE id=? AND school_id=?", [explicitPlanId, schoolId]);
         if (plan) {
             await dbRun("UPDATE students SET fee_plan_id=? WHERE id=? AND school_id=?", [plan.id, studentId, schoolId]);
             await assignPlanToStudent(studentId, plan, schoolId);
-            return;
+            done = true;
         }
     }
-    await assignActivePlansForStudent(studentId, schoolId);
+    if (!done) await assignActivePlansForStudent(studentId, schoolId);
+    // Automatic Annual/Monthly-option discounts follow the student's option and
+    // Level - every student save, import and promotion comes through here.
+    await syncOptionDiscountsForStudent(studentId, schoolId);
 }
 
 /**

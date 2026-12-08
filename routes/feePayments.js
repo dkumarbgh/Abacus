@@ -716,7 +716,7 @@ router.post("/import", requireRole("Admin", "SuperAdmin"), requireSchoolFeature(
         const allCandidates = candidates;
         candidates = candidates.filter(c => !c.applies_to || !student.fee_option || c.applies_to === student.fee_option);
         if (!candidates.length && allCandidates.length) {
-            rowErrors.push(`Row ${rowNum} (${who}): "${feeName}" is set up for ${allCandidates[0].applies_to} students only, and this student's Fee Payment Option is ${student.fee_option}.`);
+            rowErrors.push(`Row ${rowNum} (${who}): "${feeName}" is set (Fee Structure > Which students pay) only for students on the ${allCandidates[0].applies_to} fee option, and this student is on the ${student.fee_option} option.`);
             continue;
         }
         if (!candidates.length) {

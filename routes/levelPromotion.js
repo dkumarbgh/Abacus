@@ -1,6 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const { switchPlansOnPromotion } = require("../services/feePlanGenerator");
+const { syncOptionDiscountsForStudent } = require("../services/optionDiscounts");
 const db = require("../config/database");
 const { requireLogin, requireRole } = require("../middleware/auth");
 const { requireCapability } = require("../services/capabilities");
@@ -117,6 +118,7 @@ router.post("/apply", requireRole("Admin"), async (req, res) => {
             // Level's plan takes over. Previously the old Level's full year kept
             // being billed and the new Level's plan was never applied.
             await switchPlansOnPromotion(student.id, schoolId, student.level_id, new_level_id, promotionDate);
+            await syncOptionDiscountsForStudent(student.id, schoolId);
 
         }
 

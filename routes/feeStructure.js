@@ -7,6 +7,7 @@ const { getSimpleFeeMode } = require("../services/schoolSettings");
 const { logChange } = require("../services/auditLog");
 const { assignPlanToLevel } = require("../services/feePlanGenerator");
 const { FEE_OPTIONS, normalizeFeeOption } = require("../services/feeOption");
+const { syncOptionDiscountsForSchool, AUTO_REASON } = require("../services/optionDiscounts");
 
 // "For" on a fee: "" = all students, otherwise "Annual" / "Monthly".
 function appliesToFromBody(v) {
@@ -62,7 +63,9 @@ router.get("/", (req, res) => {
                        fs.amount,
                        fs.installment_label,
                        fs.payment_mode,
-                       fs.applies_to
+                       fs.applies_to,
+                       fs.option_discount_for,
+                       fs.option_discount
                 FROM fee_structure fs
                 LEFT JOIN classes c
                   ON fs.class_id = c.id
@@ -199,10 +202,11 @@ router.post("/add", (req, res, next) => {
     // class/level/fee item.
     db.run(`
         INSERT INTO fee_structure
-        (level_id, fee_category_id, academic_year, amount, payment_mode, school_id, applies_to)
-        VALUES(?,?,?,?,?,?,?)
+        (level_id, fee_category_id, academic_year, amount, payment_mode, school_id, applies_to, option_discount_for, option_discount)
+        VALUES(?,?,?,?,?,?,?,?,?)
     `,
-    [level_id, fee_category_id, academic_year, amount, "single", req.schoolId, appliesToFromBody(req.body.applies_to)],
+    [level_id, fee_category_id, academic_year, amount, "single", req.schoolId, appliesToFromBody(req.body.applies_to),
+     Number(req.body.option_discount) > 0 ? "Annual" : null, Number(req.body.option_discount) > 0 ? Number(req.body.option_discount) : null],
     function(err){
 
         if(err){
@@ -215,9 +219,11 @@ router.post("/add", (req, res, next) => {
                 schoolId, branchId: null, req,
                 entityType: "Fee Structure", entityName: cat ? cat.fee_name : `Category #${fee_category_id}`,
                 action: "Created",
-                details: `${academic_year}, ₹${amount}, Single Payment${appliesToFromBody(req.body.applies_to) ? `, for ${appliesToFromBody(req.body.applies_to)} students only` : ""}`
+                details: `${academic_year}, ₹${amount}, Single Payment${appliesToFromBody(req.body.applies_to) ? `, only for ${appliesToFromBody(req.body.applies_to)}-fee students` : ""}${Number(req.body.option_discount) > 0 ? `, ₹${Number(req.body.option_discount)} off for Annual-fee students` : ""}`
             });
-            res.redirect("/fee-structure");
+            syncOptionDiscountsForSchool(schoolId)
+                .catch(e => console.error("Option discount sync failed:", e.message))
+                .then(() => res.redirect("/fee-structure"));
         });
 
     });
@@ -331,10 +337,37 @@ router.post("/set-for", async (req, res) => {
             logChange({ schoolId, branchId: null, req, entityType: "Fee Structure", entityName: item.fee_name,
                 action: "Updated", details: `${item.academic_year} - now for: ${label}` });
         }
+        await syncOptionDiscountsForSchool(schoolId);
         res.redirect("/fee-structure");
     } catch (e) {
         res.send(e.message);
     }
+});
+
+// Set or clear the automatic discount on a One Amount fee for students on
+// the Annual fee option (e.g. Book Kit Rs 2,000 off). Students' discounts
+// are updated straight away; a discount entered by hand is left alone.
+router.post("/set-discount", async (req, res) => {
+    const schoolId = req.schoolId;
+    const amount = Number(req.body.option_discount) > 0 ? Number(req.body.option_discount) : null;
+    db.get(
+        `SELECT fs.id, fs.amount, fs.academic_year, fc.fee_name FROM fee_structure fs JOIN fee_categories fc ON fc.id = fs.fee_category_id
+         WHERE fs.id=? AND fs.school_id=? AND fs.student_id IS NULL`, [req.body.id, schoolId],
+        (err, item) => {
+            if (err) return res.send(err.message);
+            if (!item) return res.send("Fee item not found");
+            if (amount && amount > item.amount) return res.status(400).send(`The discount can't be more than the fee (₹${item.amount}). <a href='/fee-structure'>Back</a>`);
+            db.run("UPDATE fee_structure SET option_discount_for=?, option_discount=? WHERE id=? AND school_id=?",
+                [amount ? "Annual" : null, amount, item.id, schoolId], async (e2) => {
+                    if (e2) return res.send(e2.message);
+                    try {
+                        const r = await syncOptionDiscountsForSchool(schoolId);
+                        logChange({ schoolId, branchId: null, req, entityType: "Fee Structure", entityName: item.fee_name, action: "Updated",
+                            details: `${item.academic_year} - ${amount ? `₹${amount} off for Annual-fee students` : "no automatic discount"} (${r.added} added, ${r.removed} removed)` });
+                        res.redirect("/fee-structure");
+                    } catch (e3) { res.send(e3.message); }
+                });
+        });
 });
 
 // Fee items that already have a payment or discount can't be deleted - the
@@ -344,9 +377,13 @@ function idsWithMoney(ids, cb) {
     const ph = ids.map(() => "?").join(",");
     db.get(
         `SELECT (SELECT COUNT(*) FROM fee_payments WHERE fee_structure_id IN (${ph}))
-              + (SELECT COUNT(*) FROM fee_discounts WHERE fee_structure_id IN (${ph})) AS n`,
-        [...ids, ...ids],
-        (err, row) => cb(err, row ? row.n : 0)
+              + (SELECT COUNT(*) FROM fee_discounts WHERE fee_structure_id IN (${ph}) AND COALESCE(reason,'') <> ?) AS n`,
+        [...ids, ...ids, AUTO_REASON],
+        (err, row) => {
+            if (err || (row && row.n > 0)) return cb(err, row ? row.n : 0);
+            // Only automatic option discounts left: they go with the fee.
+            db.run(`DELETE FROM fee_discounts WHERE fee_structure_id IN (${ph}) AND reason = ?`, [...ids, AUTO_REASON], (e2) => cb(e2, 0));
+        }
     );
 }
 const MONEY_BLOCK_MSG = "This fee can't be deleted because payments or discounts are already recorded against it. " +

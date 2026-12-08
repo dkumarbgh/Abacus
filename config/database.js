@@ -1033,6 +1033,10 @@ async function migrate() {
     await addColumnIfMissing("students", "fee_option", "TEXT");
     await addColumnIfMissing("fee_structure", "applies_to", "TEXT");
     await addColumnIfMissing("fee_plans", "applies_to", "TEXT");
+    // Automatic discount on a One Amount fee for students on one option,
+    // e.g. Book Kit Rs 2,000 off for Annual-fee students (services/optionDiscounts.js).
+    await addColumnIfMissing("fee_structure", "option_discount_for", "TEXT");
+    await addColumnIfMissing("fee_structure", "option_discount", "REAL");
 
     // Optional Exam Fee: when set, an Exam is linked to a normal
     // fee_structure row (auto-created for it - see routes/exams.js),
