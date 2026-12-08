@@ -1,13 +1,13 @@
 <%- include("../partials/header") %>
 <%- include("../partials/navbar") %>
 
-<div class="container mt-4">
+<div class="container-fluid px-4 mt-4">
 
     <div class="row">
 
         <!-- Add Fee Structure -->
 
-        <div class="col-md-4">
+        <div class="col-lg-3 col-md-4">
 
             <div class="card shadow mb-3">
 
@@ -183,7 +183,7 @@
 
         <!-- Fee Structure List -->
 
-        <div class="col-md-8">
+        <div class="col-lg-9 col-md-8">
 
             <div class="card shadow">
 
@@ -209,7 +209,7 @@
                             (kind === 'plan' ? ' onsubmit="return confirm(\'The fee periods this plan creates will be updated now: added for students who match, and UNPAID periods removed for students who no longer match. Paid periods are never touched. Continue?\')"' : '') + '>';
                         html += '<input type="hidden" name="kind" value="' + kind + '">';
                         Object.keys(hidden).forEach(function(k){ html += '<input type="hidden" name="' + k + '" value="' + String(hidden[k] == null ? '' : hidden[k]).replace(/"/g, '&quot;') + '">'; });
-                        html += '<select name="applies_to" class="form-select form-select-sm" style="min-width:11rem">';
+                        html += '<select name="applies_to" class="form-select form-select-sm" style="min-width:10rem">';
                         html += '<option value=""' + (!current ? ' selected' : '') + '>All students</option>';
                         feeOptions.forEach(function(o){ html += '<option value="' + o + '"' + (current === o ? ' selected' : '') + '>Only ' + o + '-fee students</option>'; });
                         html += '</select><button class="btn btn-outline-secondary btn-sm">Save</button></form>';
@@ -220,12 +220,13 @@
                         return html;
                     }
                     %>
-                    <table class="table table-bordered table-hover">
+                    <div class="table-responsive">
+                    <table class="table table-sm table-bordered table-hover small align-middle">
                         <thead class="table-dark">
                             <tr>
                                 <th>Level</th>
                                 <th>Category</th>
-                                <th style="min-width:16rem">Which students pay</th>
+                                <th style="min-width:13rem">Which students pay</th>
                                 <th>Payment Mode</th>
                                 <th>Installment</th>
                                 <th>Academic Year</th>
@@ -327,6 +328,7 @@
                             <% }) %>
                         </tbody>
                     </table>
+                    </div>
 
                 </div>
 
@@ -349,9 +351,10 @@
                         without ever touching a period that's already been paid or discounted.
                     </p>
 
+                    <div class="table-responsive">
                     <table class="table table-bordered table-hover">
                         <thead class="table-dark">
-                            <tr><th>Level</th><th>Category</th><th style="min-width:16rem">Which students pay</th><th>Payment Mode</th><th>Academic Year</th><th>Duration</th><% if (!simpleFeeMode) { %><th>Amount/Period</th><% } %><th>Action</th></tr>
+                            <tr><th>Level</th><th>Category</th><th style="min-width:13rem">Which students pay</th><th>Payment Mode</th><th>Academic Year</th><th>Duration</th><% if (!simpleFeeMode) { %><th>Amount/Period</th><% } %><th>Action</th></tr>
                         </thead>
                         <tbody>
                             <% if (feePlans.length === 0) { %>
@@ -378,6 +381,7 @@
                             <% }) %>
                         </tbody>
                     </table>
+                    </div>
 
                 </div>
 
