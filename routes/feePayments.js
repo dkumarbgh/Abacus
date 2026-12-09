@@ -11,6 +11,7 @@ const { logChange } = require("../services/auditLog");
 const { computeDiscountAmount, computeNetAmount } = require("../services/feeCalc");
 const { assignNextReceiptNo } = require("../services/schoolSettings");
 const { sqlFeeApplies } = require("../services/feeOption");
+const { findByName } = require("../services/nameMatch");
 
 const uploadSpreadsheet = multer({
     storage: multer.memoryStorage(),
@@ -159,9 +160,9 @@ router.get("/:studentId", (req, res) => {
         const simpleFeeMode = !!(school && school.simple_fee_mode);
 
         db.all(
-            `SELECT fs.id, fc.fee_name, fs.academic_year, fs.amount, fs.installment_label
+            `SELECT fs.id, COALESCE(fc.fee_name, '(deleted fee category)') AS fee_name, fs.academic_year, fs.amount, fs.installment_label
              FROM fee_structure fs
-             JOIN fee_categories fc ON fs.fee_category_id = fc.id
+             LEFT JOIN fee_categories fc ON fs.fee_category_id = fc.id
              WHERE fs.school_id = ?
                AND ((fs.student_id IS NULL AND fs.class_id = ?) OR (fs.student_id IS NULL AND fs.level_id = ?) OR fs.student_id = ?)
                AND (${sqlFeeApplies("fs", "?")}
@@ -683,7 +684,7 @@ router.post("/import", requireRole("Admin", "SuperAdmin"), requireSchoolFeature(
             student = await feeDbGet("SELECT id, name, class_id, level_id, fee_option FROM students WHERE school_id=? AND LOWER(TRIM(admission_no))=LOWER(TRIM(?))", [schoolId, admissionNo]);
         }
         if (!student && studentName) {
-            const matches = await feeDbAll("SELECT id, name, class_id, level_id, fee_option FROM students WHERE school_id=? AND LOWER(TRIM(name))=LOWER(TRIM(?))", [schoolId, studentName]);
+            const matches = await findByName(db, schoolId, studentName, "id, name, class_id, level_id, fee_option");
             if (matches.length === 1) student = matches[0];
             else if (matches.length > 1) {
                 rowErrors.push(`Row ${rowNum} (${studentName}): more than one student has this name - add a Roll Number to this row to say which one.`);
@@ -824,6 +825,11 @@ router.post("/import", requireRole("Admin", "SuperAdmin"), requireSchoolFeature(
         } });
     }
 
+    logChange({
+        schoolId, branchId: null, req, entityType: "Fee Payment Import",
+        entityName: (req.file && req.file.originalname) || "file", action: "Imported",
+        details: `${imported} payment(s) added, ${skippedDuplicates} skipped as duplicates, ${rowErrors.length} row(s) refused, out of ${sheet.rowCount - 1} rows`
+    });
     res.render("importFeePayments", { result: { imported, skippedDuplicates, rowErrors, total: sheet.rowCount - 1 } });
 
 });

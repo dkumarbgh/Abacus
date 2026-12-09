@@ -2,6 +2,7 @@ const express = require("express");
 const router = express.Router();
 const { withTransaction } = require("../services/dbTransaction");
 const db = require("../config/database");
+const { findByName } = require("../services/nameMatch");
 const multer = require("multer");
 const path = require("path");
 const fs = require("fs");
@@ -653,7 +654,7 @@ router.post("/import", requireRole("Admin", "SuperAdmin"), requireSchoolFeature(
                 student = await dbGetOne("SELECT id, batch_id FROM students WHERE school_id=? AND LOWER(TRIM(admission_no))=LOWER(TRIM(?))", [schoolId, admissionNo]);
             }
             if (!student && studentName) {
-                const matches = await dbAll("SELECT id, batch_id FROM students WHERE school_id=? AND LOWER(TRIM(name))=LOWER(TRIM(?))", [schoolId, studentName]);
+                const matches = await findByName(db, schoolId, studentName, "id, batch_id");
                 if (matches.length === 1) student = matches[0];
                 else if (matches.length > 1) {
                     rowErrors.push(`Row ${rowNum} (${studentName}): more than one student has this name - add a Roll Number to this row to say which one.`);

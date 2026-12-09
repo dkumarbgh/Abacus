@@ -65,6 +65,7 @@ const { getFieldSettings, FIELD_DEFS, getAdmissionNoSettings, assignNextAdmissio
 const ExcelJS = require("exceljs");
 const { STUDENT_COLUMNS } = require("../services/studentColumns");
 const { FEE_OPTIONS, normalizeFeeOption } = require("../services/feeOption");
+const { findByName } = require("../services/nameMatch");
 
 router.use(requireLogin);
 router.use(requireCapability("students"));
@@ -433,10 +434,8 @@ router.post("/import", requireRole("Admin", "SuperAdmin"), uploadSpreadsheet.sin
                 // this Roll Number - a typo'd Roll Number shouldn't
                 // silently fall back and update a different student.
             }
-            const nameMatches = await dbAll(
-                "SELECT id FROM students WHERE school_id=? AND LOWER(TRIM(name))=LOWER(TRIM(?))",
-                [schoolId, nameValue]
-            );
+            // Ignores spaces, dots and case: "HITHASHREE.S" = "Hithashree S".
+            const nameMatches = await findByName(db, schoolId, nameValue, "id");
             if (nameMatches.length === 1) return { id: nameMatches[0].id, ambiguous: false };
             if (nameMatches.length > 1) return { id: null, ambiguous: true };
             return { id: null, ambiguous: false };
@@ -574,6 +573,11 @@ router.post("/import", requireRole("Admin", "SuperAdmin"), uploadSpreadsheet.sin
 
         }
 
+        logChange({
+            schoolId, branchId: null, req, entityType: "Student Import",
+            entityName: (req.file && req.file.originalname) || "file", action: "Imported",
+            details: `${imported} added, ${updated} updated, ${rowErrors.length} row(s) with errors, out of ${sheet.rowCount - 1} rows`
+        });
         res.render("importStudents", {
             result: { imported, updated, rowErrors, total: sheet.rowCount - 1 }
         });

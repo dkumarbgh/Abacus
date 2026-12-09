@@ -3,6 +3,7 @@ const router = express.Router();
 const db = require("../config/database");
 const { requireLogin } = require("../middleware/auth");
 const { requireCapability } = require("../services/capabilities");
+const { logChange } = require("../services/auditLog");
 
 router.use(requireLogin);
 router.use(requireCapability("fees"));
@@ -76,19 +77,32 @@ router.post("/add", (req, res) => {
    DELETE
 ========================================== */
 
+// A category that any fee, Fee Plan or payment still uses can't be deleted:
+// deleting it used to make those fees and their payments vanish from every
+// screen and report (the rows stayed, but nothing could show them).
 router.get("/delete/:id", (req, res) => {
 
-    db.run(
-        "DELETE FROM fee_categories WHERE id=? AND school_id=?",
-        [req.params.id, req.schoolId],
-        function(err) {
-
-            if (err) {
-                return res.send(err.message);
+    const schoolId = req.schoolId;
+    db.get(
+        `SELECT fc.fee_name,
+                (SELECT COUNT(*) FROM fee_structure WHERE fee_category_id = fc.id) AS fees,
+                (SELECT COUNT(*) FROM fee_plans WHERE fee_category_id = fc.id) AS plans,
+                (SELECT COUNT(*) FROM fee_payments p JOIN fee_structure fs ON fs.id = p.fee_structure_id WHERE fs.fee_category_id = fc.id) AS payments
+         FROM fee_categories fc WHERE fc.id=? AND fc.school_id=?`,
+        [req.params.id, schoolId],
+        (err, cat) => {
+            if (err) return res.send(err.message);
+            if (!cat) return res.redirect("/fees");
+            if (cat.fees || cat.plans || cat.payments) {
+                return res.status(400).send(
+                    `"${cat.fee_name}" can't be deleted: it is used by ${cat.fees} fee item(s), ${cat.plans} Fee Plan(s) and ${cat.payments} payment(s). ` +
+                    `Deleting it would hide those fees and payments from every report. <a href='/fees'>Back</a>`);
             }
-
-            res.redirect("/fees");
-
+            db.run("DELETE FROM fee_categories WHERE id=? AND school_id=?", [req.params.id, schoolId], function (err2) {
+                if (err2) return res.send(err2.message);
+                logChange({ schoolId, branchId: null, req, entityType: "Fee Category", entityName: cat.fee_name, action: "Deleted", details: "Not used by any fee or payment" });
+                res.redirect("/fees");
+            });
         });
 
 });

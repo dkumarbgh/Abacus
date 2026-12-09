@@ -58,7 +58,7 @@ router.get("/", (req, res) => {
                        c.class_name,
                        lv.name AS level_name,
                        fs.fee_category_id,
-                       fc.fee_name,
+                       COALESCE(fc.fee_name, '(deleted fee category)') AS fee_name,
                        fs.academic_year,
                        fs.amount,
                        fs.installment_label,
@@ -71,7 +71,7 @@ router.get("/", (req, res) => {
                   ON fs.class_id = c.id
                 LEFT JOIN lookup_items lv
                   ON fs.level_id = lv.id
-                JOIN fee_categories fc
+                LEFT JOIN fee_categories fc
                   ON fs.fee_category_id = fc.id
                 WHERE fs.school_id = ? AND fs.student_id IS NULL
                 ORDER BY lv.name, c.class_name, fc.fee_name, fs.id

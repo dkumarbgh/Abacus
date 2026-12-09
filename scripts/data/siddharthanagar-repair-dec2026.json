@@ -1,0 +1,165 @@
+{
+ "school_id": 3,
+ "restore_categories": {
+  "3": "BOOK KIT FEE",
+  "4": "TUITION FEE"
+ },
+ "who_pays": {
+  "ANNUAL PAYMENT": {
+   "for": "Annual",
+   "annual_discount": 0
+  },
+  "BOOK KIT FEE": {
+   "for": "All",
+   "annual_discount": 2000
+  },
+  "TUITION FEE": {
+   "for": "Monthly"
+  }
+ },
+ "delete_students": [
+  {
+   "id": 95,
+   "name": "HITHASHREE.S",
+   "duplicate_of": 91
+  },
+  {
+   "id": 96,
+   "name": "HANSIKA.S",
+   "duplicate_of": 92
+  },
+  {
+   "id": 97,
+   "name": "AYUSH.S",
+   "duplicate_of": 94
+  }
+ ],
+ "delete_receipts": [
+  {
+   "receipt": "RCPT-0275",
+   "why": "Tavish Rs 6,000 on 1 Aug - register shows an exam result there, not a payment"
+  },
+  {
+   "receipt": "RCPT-0285",
+   "why": "Saanvi Rs 6,000 on 18 Aug - same payment as 17 Aug already recorded"
+  },
+  {
+   "receipt": "RCPT-0295",
+   "why": "Nihal Rs 6,000 dated 2025 - institute confirmed he has paid nothing at Siddharthanagar"
+  },
+  {
+   "receipt": "RCPT-0284",
+   "why": "Adithi Rs 1,000 dated 19 Oct 2025 - same as 19 Oct 2026 already recorded"
+  },
+  {
+   "receipt": "RCPT-0278",
+   "why": "Lishika Rs 1,000 on 10 Aug - Dhanvitha's payment date, already recorded for Dhanvitha"
+  },
+  {
+   "receipt": "RCPT-0279",
+   "why": "Lishika Rs 1,000 on 2 Sep - Dhanvitha's payment date, already recorded for Dhanvitha"
+  },
+  {
+   "receipt": "RCPT-0280",
+   "why": "Lishika Rs 1,000 on 2 Oct - Dhanvitha's payment date, already recorded for Dhanvitha"
+  },
+  {
+   "receipt": "RCPT-0281",
+   "why": "Dhanvitha Rs 1,000 on 2 Oct - exact copy of RCPT-0130"
+  },
+  {
+   "receipt": "4402B",
+   "why": "Harshada Book Kit Rs 2,000 on 25 Jun - exact copy of RCPT-0094"
+  }
+ ],
+ "keep_to_confirm": [
+  "RCPT-0276 Harshada 1 Aug",
+  "RCPT-0277 Kaishoria 5 Nov",
+  "RCPT-0282 Manvitha 28 Nov",
+  "RCPT-0283 Adithi 7 Aug",
+  "RCPT-0289 Vihaan 10 Oct tuition",
+  "RCPT-0293 Vihaan 10 Oct Book Kit"
+ ],
+ "student_corrections": [
+  {
+   "id": 50,
+   "name": "ANVITH U",
+   "set": {
+    "date_of_joining": "2026-07-02"
+   }
+  },
+  {
+   "id": 51,
+   "name": "SHOBITH KUMAR",
+   "set": {
+    "date_of_joining": "2026-07-03"
+   }
+  },
+  {
+   "id": 56,
+   "name": "MANVITHA D",
+   "set": {
+    "date_of_joining": "2026-07-08"
+   }
+  },
+  {
+   "id": 58,
+   "name": "ADITHI S",
+   "set": {
+    "date_of_joining": "2026-07-15"
+   }
+  },
+  {
+   "id": 59,
+   "name": "SANSKAR A",
+   "set": {
+    "date_of_joining": "2026-07-15"
+   }
+  },
+  {
+   "id": 60,
+   "name": "CHETHANA M V",
+   "set": {
+    "date_of_joining": "2026-07-15"
+   }
+  },
+  {
+   "id": 61,
+   "name": "JENKAR",
+   "set": {
+    "date_of_joining": "2026-07-21"
+   }
+  },
+  {
+   "id": 62,
+   "name": "ADHVI M",
+   "set": {
+    "date_of_joining": "2026-07-21"
+   }
+  },
+  {
+   "id": 64,
+   "name": "HAVISHA K GOWDA",
+   "set": {
+    "date_of_joining": "2026-08-13"
+   }
+  },
+  {
+   "id": 65,
+   "name": "MANAV U",
+   "set": {
+    "date_of_joining": "2026-08-13"
+   }
+  },
+  {
+   "id": 66,
+   "name": "SAANVI V M",
+   "set": {
+    "date_of_joining": "2026-08-17"
+   }
+  }
+ ],
+ "apply_student_corrections": true,
+ "default_option": null,
+ "note": "Join dates follow the register (admission dates). Levels are kept as in the institute's file (current Level after promotion)."
+}

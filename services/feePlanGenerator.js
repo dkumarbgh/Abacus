@@ -157,13 +157,16 @@ async function assignPlanToStudentUnlocked(studentId, plan, schoolId) {
         [schoolId, studentId, plan.level_id]);
     if (promo && promo.d) {
         wanted = wanted.filter(p => p.dueDate >= promo.d);
-        // ...and never bill a month twice: skip a month this student already
-        // has for the same fee from another plan (e.g. their old Level's).
-        const otherMonths = await dbAll(
-            `SELECT installment_label FROM fee_structure
-             WHERE student_id=? AND fee_category_id=? AND installment_label IS NOT NULL
-               AND (fee_plan_id IS NULL OR fee_plan_id <> ?)`,
-            [studentId, plan.fee_category_id, plan.id]);
+    }
+    // Never bill a month twice: skip a month this student already has for
+    // the same fee from another plan (e.g. their old Level's, kept because
+    // it was paid) or as an individual fee.
+    const otherMonths = await dbAll(
+        `SELECT installment_label FROM fee_structure
+         WHERE student_id=? AND fee_category_id=? AND installment_label IS NOT NULL
+           AND (fee_plan_id IS NULL OR fee_plan_id <> ?)`,
+        [studentId, plan.fee_category_id, plan.id]);
+    if (otherMonths.length) {
         const taken = new Set(otherMonths.map(r => r.installment_label));
         wanted = wanted.filter(p => !taken.has(p.label));
     }
@@ -304,7 +307,74 @@ async function assignActivePlansForStudent(studentId, schoolId) {
  * schools that only ever set up one plan per Level and rely on it being
  * picked up automatically.
  */
+/**
+ * When a student's Level is changed directly (Edit Student or the student
+ * import, not Promote Level), their old Level's plan periods used to stay,
+ * so they were billed for both Levels. Remove the old Level's periods that
+ * have no payment, discount or exam attached. If the student was promoted
+ * (level_history), periods due before the promotion date are kept, exactly
+ * as Promote Level does.
+ */
+async function removeOtherLevelUnpaid(studentId, schoolId, explicitPlanId) {
+    const st = await dbGet("SELECT level_id FROM students WHERE id=? AND school_id=?", [studentId, schoolId]);
+    if (!st || !st.level_id) return 0;
+    const promo = await dbGet(
+        "SELECT MAX(changed_date) AS d FROM level_history WHERE student_id=? AND school_id=? AND new_level_id=?",
+        [studentId, schoolId, st.level_id]);
+    const cutoff = promo && promo.d ? String(promo.d).slice(0, 10) : null;
+    const r = await dbRun(
+        `DELETE FROM fee_structure
+         WHERE school_id=? AND student_id=? AND fee_plan_id IS NOT NULL
+           AND fee_plan_id <> COALESCE(?, -1)
+           AND fee_plan_id IN (SELECT id FROM fee_plans WHERE school_id=? AND level_id <> ?)
+           ${cutoff ? "AND COALESCE(due_date, '9999-12-31') >= ?" : ""}
+           AND NOT EXISTS (SELECT 1 FROM fee_payments p WHERE p.fee_structure_id = fee_structure.id)
+           AND NOT EXISTS (SELECT 1 FROM fee_discounts d WHERE d.fee_structure_id = fee_structure.id)
+           AND NOT EXISTS (SELECT 1 FROM exams e WHERE e.fee_structure_id = fee_structure.id)`,
+        cutoff ? [schoolId, studentId, explicitPlanId || null, schoolId, st.level_id, cutoff]
+               : [schoolId, studentId, explicitPlanId || null, schoolId, st.level_id]);
+    return r && r.changes ? r.changes : 0;
+}
+
+/**
+ * One-time Level fees (Book Kit, Annual Payment...) belong to a Level. When a
+ * student's Level is changed directly (Edit Student or the student import -
+ * not Promote Level), payments and discounts they have on their OLD Level's
+ * one-time fee move to the same fee (same category and academic year) of
+ * their new Level. Otherwise the money looks lost and the fee is charged
+ * twice. Promoted students keep the old behaviour (a new Level's fee is new).
+ */
+async function moveLevelFeeMoney(studentId, schoolId) {
+    const st = await dbGet("SELECT level_id FROM students WHERE id=? AND school_id=?", [studentId, schoolId]);
+    if (!st || !st.level_id) return 0;
+    const promo = await dbGet("SELECT 1 AS x FROM level_history WHERE student_id=? AND school_id=? AND new_level_id=?", [studentId, schoolId, st.level_id]);
+    if (promo) return 0;
+    const rows = await dbAll(
+        `SELECT DISTINCT fs.id, fs.fee_category_id, fs.academic_year FROM fee_structure fs
+         WHERE fs.school_id=? AND fs.student_id IS NULL AND fs.level_id IS NOT NULL AND fs.level_id <> ?
+           AND (EXISTS (SELECT 1 FROM fee_payments p WHERE p.fee_structure_id=fs.id AND p.student_id=?)
+             OR EXISTS (SELECT 1 FROM fee_discounts d WHERE d.fee_structure_id=fs.id AND d.student_id=?))`,
+        [schoolId, st.level_id, studentId, studentId]);
+    let moved = 0;
+    for (const r of rows) {
+        const target = await dbGet(
+            `SELECT id FROM fee_structure WHERE school_id=? AND student_id IS NULL AND level_id=? AND fee_category_id=? AND academic_year=? ORDER BY id LIMIT 1`,
+            [schoolId, st.level_id, r.fee_category_id, r.academic_year]);
+        if (!target) continue; // new Level has no such fee: leave the money where it is (still shown)
+        const p = await dbRun("UPDATE fee_payments SET fee_structure_id=? WHERE fee_structure_id=? AND student_id=?", [target.id, r.id, studentId]);
+        moved += p.changes || 0;
+        const has = await dbGet("SELECT id FROM fee_discounts WHERE fee_structure_id=? AND student_id=?", [target.id, studentId]);
+        if (has) await dbRun("DELETE FROM fee_discounts WHERE fee_structure_id=? AND student_id=?", [r.id, studentId]);
+        else await dbRun("UPDATE fee_discounts SET fee_structure_id=? WHERE fee_structure_id=? AND student_id=?", [target.id, r.id, studentId]);
+    }
+    return moved;
+}
+
 async function assignExplicitOrActivePlans(studentId, schoolId, explicitPlanId) {
+    await moveLevelFeeMoney(studentId, schoolId);
+    // First drop the old Level's unpaid months, so the current Level's plan
+    // can bill those months instead (paid ones stay and aren't billed twice).
+    await removeOtherLevelUnpaid(studentId, schoolId, explicitPlanId);
     let done = false;
     if (explicitPlanId) {
         const plan = await dbGet("SELECT * FROM fee_plans WHERE id=? AND school_id=?", [explicitPlanId, schoolId]);

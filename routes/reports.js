@@ -608,8 +608,8 @@ function computeDuesByClass(schoolId, classId, callback) {
         if (err) return callback(err);
 
         db.all(
-            `SELECT fs.*, fc.fee_name FROM fee_structure fs
-             JOIN fee_categories fc ON fs.fee_category_id = fc.id
+            `SELECT fs.*, COALESCE(fc.fee_name, '(deleted fee category)') AS fee_name FROM fee_structure fs
+             LEFT JOIN fee_categories fc ON fs.fee_category_id = fc.id
              WHERE fs.school_id = ?`,
             [schoolId],
             (err, allStructures) => {
