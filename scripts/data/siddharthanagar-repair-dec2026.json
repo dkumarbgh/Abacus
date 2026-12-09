@@ -21,24 +21,23 @@
   {
    "id": 95,
    "name": "HITHASHREE.S",
-   "duplicate_of": 91
+   "duplicate_of": 91,
+   "copy_details": true
   },
   {
    "id": 96,
    "name": "HANSIKA.S",
-   "duplicate_of": 92
+   "duplicate_of": 92,
+   "copy_details": true
   },
   {
    "id": 97,
    "name": "AYUSH.S",
-   "duplicate_of": 94
+   "duplicate_of": 94,
+   "copy_details": true
   }
  ],
  "delete_receipts": [
-  {
-   "receipt": "RCPT-0275",
-   "why": "Tavish Rs 6,000 on 1 Aug - register shows an exam result there, not a payment"
-  },
   {
    "receipt": "RCPT-0285",
    "why": "Saanvi Rs 6,000 on 18 Aug - same payment as 17 Aug already recorded"
@@ -72,94 +71,17 @@
    "why": "Harshada Book Kit Rs 2,000 on 25 Jun - exact copy of RCPT-0094"
   }
  ],
- "keep_to_confirm": [
-  "RCPT-0276 Harshada 1 Aug",
-  "RCPT-0277 Kaishoria 5 Nov",
-  "RCPT-0282 Manvitha 28 Nov",
-  "RCPT-0283 Adithi 7 Aug",
-  "RCPT-0289 Vihaan 10 Oct tuition",
-  "RCPT-0293 Vihaan 10 Oct Book Kit"
- ],
+ "keep_to_confirm": [],
  "student_corrections": [
-  {
-   "id": 50,
-   "name": "ANVITH U",
-   "set": {
-    "date_of_joining": "2026-07-02"
-   }
-  },
-  {
-   "id": 51,
-   "name": "SHOBITH KUMAR",
-   "set": {
-    "date_of_joining": "2026-07-03"
-   }
-  },
   {
    "id": 56,
    "name": "MANVITHA D",
    "set": {
     "date_of_joining": "2026-07-08"
    }
-  },
-  {
-   "id": 58,
-   "name": "ADITHI S",
-   "set": {
-    "date_of_joining": "2026-07-15"
-   }
-  },
-  {
-   "id": 59,
-   "name": "SANSKAR A",
-   "set": {
-    "date_of_joining": "2026-07-15"
-   }
-  },
-  {
-   "id": 60,
-   "name": "CHETHANA M V",
-   "set": {
-    "date_of_joining": "2026-07-15"
-   }
-  },
-  {
-   "id": 61,
-   "name": "JENKAR",
-   "set": {
-    "date_of_joining": "2026-07-21"
-   }
-  },
-  {
-   "id": 62,
-   "name": "ADHVI M",
-   "set": {
-    "date_of_joining": "2026-07-21"
-   }
-  },
-  {
-   "id": 64,
-   "name": "HAVISHA K GOWDA",
-   "set": {
-    "date_of_joining": "2026-08-13"
-   }
-  },
-  {
-   "id": 65,
-   "name": "MANAV U",
-   "set": {
-    "date_of_joining": "2026-08-13"
-   }
-  },
-  {
-   "id": 66,
-   "name": "SAANVI V M",
-   "set": {
-    "date_of_joining": "2026-08-17"
-   }
   }
  ],
  "apply_student_corrections": true,
  "default_option": null,
- "note": "Join dates follow the register (admission dates). Levels are kept as in the institute's file (current Level after promotion)."
+ "note": "Student details (levels, join dates, batches) follow the institute's student file of Dec 2026, except Manvitha's join date (file 7 Aug is a day/month swap of 8 Jul; she paid from 8 Jul). Payments follow the institute's payment file; duplicates removed. Tavish's two Rs 6,000 payments are both real (confirmed 24 Nov). The import's duplicate students carry the institute's full profile; it is copied onto the original students (which hold the correct payments) before the duplicates are removed."
 }

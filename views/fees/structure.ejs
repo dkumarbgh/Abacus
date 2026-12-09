@@ -7,7 +7,7 @@
 
         <!-- Add Fee Structure -->
 
-        <div class="col-lg-3 col-md-4">
+        <div class="col-12 col-xxl-3">
 
             <div class="card shadow mb-3">
 
@@ -183,7 +183,7 @@
 
         <!-- Fee Structure List -->
 
-        <div class="col-lg-9 col-md-8">
+        <div class="col-12 col-xxl-9">
 
             <div class="card shadow">
 
@@ -209,7 +209,7 @@
                             (kind === 'plan' ? ' onsubmit="return confirm(\'The fee periods this plan creates will be updated now: added for students who match, and UNPAID periods removed for students who no longer match. Paid periods are never touched. Continue?\')"' : '') + '>';
                         html += '<input type="hidden" name="kind" value="' + kind + '">';
                         Object.keys(hidden).forEach(function(k){ html += '<input type="hidden" name="' + k + '" value="' + String(hidden[k] == null ? '' : hidden[k]).replace(/"/g, '&quot;') + '">'; });
-                        html += '<select name="applies_to" class="form-select form-select-sm" style="min-width:10rem">';
+                        html += '<select name="applies_to" class="form-select form-select-sm" style="min-width:13.5rem">';
                         html += '<option value=""' + (!current ? ' selected' : '') + '>All students</option>';
                         feeOptions.forEach(function(o){ html += '<option value="' + o + '"' + (current === o ? ' selected' : '') + '>Only ' + o + '-fee students</option>'; });
                         html += '</select><button class="btn btn-outline-secondary btn-sm">Save</button></form>';
@@ -226,7 +226,7 @@
                             <tr>
                                 <th>Level</th>
                                 <th>Category</th>
-                                <th style="min-width:13rem">Which students pay</th>
+                                <th style="min-width:17rem">Which students pay</th>
                                 <th>Payment Mode</th>
                                 <th>Installment</th>
                                 <th>Academic Year</th>
@@ -266,7 +266,7 @@
                                         <td>₹ <%= item.amount %></td>
                                     <% } %>
                                     <td>
-                                        <a href="/fee-structure/delete/<%= item.id %>" class="btn btn-danger btn-sm"
+                                        <a href="/fee-structure/delete/<%= item.id %>" class="btn btn-danger btn-sm text-nowrap"
                                            onclick="return confirm('Delete this record?')">Delete</a>
                                     </td>
                                 </tr>
@@ -298,7 +298,7 @@
                                     <% } %>
                                     <td>
                                         <a href="/fee-structure/delete-plan?fee_category_id=<%= g.installments[0].fee_category_id %>&level_id=<%= g.installments[0].level_id || '' %>&class_id=<%= g.installments[0].class_id || '' %>&academic_year=<%= encodeURIComponent(g.academic_year) %>&payment_mode=<%= g.payment_mode %>"
-                                           class="btn btn-danger btn-sm"
+                                           class="btn btn-danger btn-sm text-nowrap"
                                            onclick="return confirm('Delete the ENTIRE <%= g.payment_mode %> plan - all <%= g.installments.length %> installments? This cannot be undone.')">
                                             Delete Entire Plan
                                         </a>
@@ -354,7 +354,7 @@
                     <div class="table-responsive">
                     <table class="table table-bordered table-hover">
                         <thead class="table-dark">
-                            <tr><th>Level</th><th>Category</th><th style="min-width:13rem">Which students pay</th><th>Payment Mode</th><th>Academic Year</th><th>Duration</th><% if (!simpleFeeMode) { %><th>Amount/Period</th><% } %><th>Action</th></tr>
+                            <tr><th>Level</th><th>Category</th><th style="min-width:17rem">Which students pay</th><th>Payment Mode</th><th>Academic Year</th><th>Duration</th><% if (!simpleFeeMode) { %><th>Amount/Period</th><% } %><th>Action</th></tr>
                         </thead>
                         <tbody>
                             <% if (feePlans.length === 0) { %>
@@ -374,7 +374,7 @@
                                            title="Adds missing periods and reshapes any unpaid periods for students whose join date was corrected">
                                             Sync Students' Fee Periods
                                         </a>
-                                        <a href="/fee-structure/plans/<%= p.id %>/delete" class="btn btn-danger btn-sm"
+                                        <a href="/fee-structure/plans/<%= p.id %>/delete" class="btn btn-danger btn-sm text-nowrap"
                                            onclick="return confirm('Delete this Fee Plan? Its unpaid student installments will be removed too. Installments that already have a payment or discount are kept.')">Delete Plan</a>
                                     </td>
                                 </tr>

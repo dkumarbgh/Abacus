@@ -126,11 +126,22 @@ async function main() {
             const ex = marks.n ? await get("SELECT COUNT(*) n FROM exam_results WHERE student_id=?", [st.id]) : { n: 0 };
             if (att.n || ex.n) throw new Error(`"${st.name}" has ${att.n} attendance and ${ex.n} exam record(s) - merge by hand, stopping`);
             const p = await get("SELECT COUNT(*) n, COALESCE(SUM(amount_paid),0) s FROM fee_payments WHERE student_id=?", [st.id]);
+            const full = await get("SELECT * FROM students WHERE id=?", [st.id]);
             await run("DELETE FROM fee_payments WHERE student_id=?", [st.id]);
             await run("DELETE FROM fee_discounts WHERE student_id=?", [st.id]);
             await run("DELETE FROM fee_structure WHERE student_id=?", [st.id]);
             await run("DELETE FROM students WHERE id=?", [st.id]);
             console.log(`Removed duplicate student "${st.name}" (copy of "${keep.name}") and their ${p.n} payment(s), ${rupees(p.s)}`);
+            if (d.copy_details) {
+                // The import's copy carries the institute's full profile (batch,
+                // parents, phones, roll number...): keep it on the original.
+                const skip = new Set(["id", "school_id", "created_at", "fee_plan_id", "fee_option", "fee_due_date"]);
+                const cols = Object.keys(full).filter(c => !skip.has(c) && full[c] !== null && full[c] !== "");
+                if (cols.length) {
+                    await run(`UPDATE students SET ${cols.map(c => `${c}=?`).join(", ")} WHERE id=?`, [...cols.map(c => full[c]), keep.id]);
+                    console.log(`  copied ${cols.length} details (name, roll number, batch, parents, phones...) onto "${keep.name}" -> now "${full.name}" (${full.admission_no})`);
+                }
+            }
         }
 
         // 4. Remove duplicate payments.
